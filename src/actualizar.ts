@@ -6,7 +6,7 @@ import type { DatosCellar, FuenteCellar, Version } from './cellar.ts';
 import type { NormaConfig } from './config.ts';
 import { cabeceraDOUE, fechaDeReferencia, leerConsiderandos, leerDocumento } from './convert.ts';
 import { confirmar, limpioEn } from './git.ts';
-import { comprobar, renderizar, type Metadatos } from './render.ts';
+import { comprobar, fechasDelTexto, renderizar, type Metadatos } from './render.ts';
 
 export interface Redaccion {
   /** CELEX consolidado o '' para el texto original. */
@@ -114,7 +114,9 @@ async function redaccionesDe(norma: NormaConfig, faltan: Version[], d: DatosCell
     const doc = leerDocumento(f.html);
     const ref = doc.referenciaDO?.replace(/^\(|\)$/g, '') ?? null;
     const publicacion = fechaDeReferencia(ref) ?? cab.fecha;
-    const [vigor, ...aplicacion] = d?.fechasVigor ?? [];
+    // Las fechas de Cellar y las del texto; una anterior a la publicación es un error de los datos de origen y se descarta.
+    const fechas = [...new Set([...(d?.fechasVigor ?? []), ...fechasDelTexto(doc)])].filter((x) => publicacion === null || x >= publicacion).sort();
+    const [vigor, ...aplicacion] = fechas;
     const meta: Metadatos = {
       celex: norma.celex,
       celexConsolidado: f.id,
@@ -125,7 +127,7 @@ async function redaccionesDe(norma: NormaConfig, faltan: Version[], d: DatosCell
       fechasAplicacion: aplicacion,
       firma: d?.firma ?? null,
       publicacion,
-      diarioOficial: ref ?? (cab.pagina === null || cab.fecha === null ? null : `DO ${cab.pagina}, ${cab.fecha}`),
+      diarioOficial: diarioOficial(ref, cab, norma.celex, publicacion),
       vigente: d?.vigente ?? true,
     };
     const r = renderizar(doc, considerandos, meta);
@@ -160,4 +162,14 @@ export function aplicar(pendientes: Pendiente[], repo: string, log: (m: string) 
       log(`  commit ${p.norma.celex} ${r.fecha}`);
     }
   }
+}
+
+const aPuntos = (iso: string): string => iso.split('-').reverse().map(Number).join('.');
+
+/** Cita del Diario Oficial: desde 2023-10-01 el DOUE numera por acto (`DO L, 2024/1689, 12.7.2024`). */
+function diarioOficial(ref: string | null, cab: { fecha: string | null; pagina: string | null }, celex: string, publicacion: string | null): string | null {
+  if (publicacion !== null && publicacion >= '2023-10-01') return `DO L, ${celex.slice(1, 5)}/${Number(celex.slice(-4))}, ${aPuntos(publicacion)}`;
+  if (ref !== null) return ref;
+  const p = /^L (\d+)\/(\d+)$/.exec(cab.pagina ?? '');
+  return p === null || cab.fecha === null ? null : `DO L ${p[1]} de ${aPuntos(cab.fecha)}, p. ${p[2]}`;
 }

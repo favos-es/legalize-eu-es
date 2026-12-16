@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { leerConsiderandos, leerDocumento } from '../src/convert.ts';
-import { comprobar, renderizar, type Metadatos } from '../src/render.ts';
+import { comprobar, fechasDelTexto, renderizar, type Metadatos } from '../src/render.ts';
 import { fixture } from './ayuda.ts';
 
 const meta = (celex: string, consolidado: string): Metadatos => ({
@@ -122,4 +122,11 @@ test('un resultado roto no pasa la comprobación', () => {
   assert.match(comprobar(vacia).errores.join(), /unidad vacía: Artículo 3/);
   // Sin considerandos.
   assert.match(comprobar({ ...buena, considerandos: 0 }).errores.join(), /no hay considerandos/);
+});
+
+test('fechas de entrada en vigor y aplicación que dice el texto', () => {
+  assert.deepEqual(fechasDelTexto(leerDocumento(fixture('32022R2065'))), ['2022-11-16', '2024-02-17']);
+  assert.deepEqual(fechasDelTexto(leerDocumento(fixture('02016R0679-20160504'))), ['2018-05-25']);
+  const ia = fechasDelTexto(leerDocumento(fixture('02024R1689-20240712')));
+  assert.ok(ia.includes('2025-02-02') && ia.includes('2026-08-02') && ia.includes('2027-08-02'), ia.join());
 });

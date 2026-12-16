@@ -161,3 +161,30 @@ export function comprobar(r: Resultado, opciones: { exigirConsiderandos?: boolea
   }
   return { errores, avisos };
 }
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const RE_FECHA_TEXTO = new RegExp(`(?:a partir del?|desde el|a más tardar el|con efectos desde el|el)\\s+(\\d{1,2})\\s+de\\s+(${MESES.join('|')})\\s+de\\s+(\\d{4})`, 'gi');
+
+/**
+ * Fechas de entrada en vigor y de aplicación que dice el texto en su último artículo («será aplicable a partir del 17 de febrero
+ * de 2024»). Solo frases que hablan de aplicar o de entrar en vigor, para no confundir la fecha de otro acto citado.
+ */
+export function fechasDelTexto(doc: Documento): string[] {
+  let ultimo = -1;
+  doc.piezas.forEach((p, i) => {
+    if (p.tipo === 'articulo') ultimo = i;
+  });
+  const fechas = new Set<string>();
+  const finales: string[] = [];
+  for (const p of doc.piezas.slice(Math.max(0, ultimo))) {
+    if (p.tipo === 'anexo') break;
+    if (p.tipo === 'bloque') finales.push(p.markdown);
+  }
+  for (const frase of finales.join('\n').split(/(?<=[.;])\s+/)) {
+    if (!/aplic|entrar[áa] en vigor|surtir/i.test(frase)) continue;
+    for (const m of frase.matchAll(RE_FECHA_TEXTO)) {
+      fechas.add(`${m[3]}-${String(MESES.indexOf((m[2] as string).toLowerCase()) + 1).padStart(2, '0')}-${(m[1] as string).padStart(2, '0')}`);
+    }
+  }
+  return [...fechas].sort();
+}
