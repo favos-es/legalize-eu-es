@@ -1,0 +1,10 @@
+{
+  "normas": [
+    { "celex": "32016R0679", "alias": ["RGPD", "GDPR", "Reglamento general de protección de datos"] },
+    { "celex": "32024R1689", "alias": ["Reglamento de IA", "Reglamento de Inteligencia Artificial", "AI Act", "RIA"] },
+    { "celex": "32014R0910", "alias": ["eIDAS", "Reglamento eIDAS", "Reglamento de identificación electrónica"] },
+    { "celex": "32023R2854", "alias": ["Ley de Datos", "Reglamento de Datos", "Data Act"] },
+    { "celex": "32024R2847", "alias": ["Ley de Ciberresiliencia", "Reglamento de Ciberresiliencia", "Cyber Resilience Act", "CRA"] },
+    { "celex": "32022R2065", "alias": ["Ley de Servicios Digitales", "Reglamento de Servicios Digitales", "Digital Services Act", "DSA"] }
+  ]
+}

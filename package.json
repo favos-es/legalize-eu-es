@@ -1,0 +1,21 @@
+{
+  "name": "legalize-eu-es",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Normas de la UE en español (EUR-Lex/Cellar) en Markdown, con historial de git por redacción consolidada.",
+  "engines": { "node": ">=22.13" },
+  "packageManager": "pnpm@11.3.0",
+  "scripts": {
+    "actualizar": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "node-html-parser": "^7.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "typescript": "^5.7.0"
+  }
+}
