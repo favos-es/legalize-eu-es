@@ -101,6 +101,12 @@ test('texto suelto dentro del contenedor del artículo no se pierde (CRA art. 68
   assert.match(articulo(cra, 68), /^En el cuadro de la parte C1, se añade la entrada siguiente:$/m);
 });
 
+test('tablas anidadas no duplican su contenido (DSA art. 3)', () => {
+  const dsa = convertir('32022R2065', '32022R2065').r.markdown;
+  const art = articulo(dsa, 3);
+  assert.equal(art.split('— un número significativo de destinatarios').length - 1, 1);
+});
+
 test('notas al pie: marca en el texto y nota tras la unidad', () => {
   const { r } = convertir('02016R0679-20160504', '32016R0679');
   assert.match(articulo(r.markdown, 4), /<sup>1<\/sup>/);

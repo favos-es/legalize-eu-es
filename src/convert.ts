@@ -126,8 +126,17 @@ function celdasDe(tr: HTMLElement): HTMLElement[] {
   return celdas;
 }
 
+/** Filas de la propia tabla, sin las de tablas anidadas en sus celdas (se tratan al bajar por la celda). */
+function filasPropias(tabla: HTMLElement): HTMLElement[] {
+  return tabla.querySelectorAll('tr').filter((tr) => {
+    let p = tr.parentNode;
+    while (p !== null && p !== undefined && !(esElemento(p) && etiqueta(p) === 'table')) p = p.parentNode;
+    return p === tabla;
+  });
+}
+
 function esTablaDeEtiquetas(tabla: HTMLElement): boolean {
-  const filas = tabla.querySelectorAll('tr');
+  const filas = filasPropias(tabla);
   if (filas.length === 0) return false;
   return filas.every((tr) => {
     const celdas = celdasDe(tr);
@@ -143,7 +152,7 @@ function textoDeCelda(celda: HTMLElement, ctx: Contexto): string {
 }
 
 function tablaMarkdown(tabla: HTMLElement, ctx: Contexto): string[] {
-  const filas = tabla.querySelectorAll('tr').map((tr) => tr.childNodes.filter(esElemento).filter((c) => ['td', 'th'].includes(etiqueta(c))));
+  const filas = filasPropias(tabla).map((tr) => tr.childNodes.filter(esElemento).filter((c) => ['td', 'th'].includes(etiqueta(c))));
   const ancho = Math.max(0, ...filas.map((f) => f.reduce((n, c) => n + Math.max(1, Number(c.getAttribute('colspan') ?? '1')), 0)));
   if (ancho === 0) return [];
   const celdas = filas.map((f) => {
@@ -187,7 +196,7 @@ function bloqueDe(e: HTMLElement, ctx: Contexto): string[] {
   if (t === 'table') {
     if (esTablaDeEtiquetas(e)) {
       const salida: string[] = [];
-      for (const tr of e.querySelectorAll('tr')) {
+      for (const tr of filasPropias(e)) {
         const celdas = celdasDe(tr);
         salida.push(...conEtiqueta(textoPlano(celdas[0] as HTMLElement), bloques(celdas[1] as HTMLElement, ctx)));
       }
