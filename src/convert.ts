@@ -297,6 +297,12 @@ export function leerDocumento(html: string): Documento {
 
   const recorrer = (e: HTMLElement): void => {
     for (const hijo of e.childNodes) {
+      if (hijo.nodeType === NodeType.TEXT_NODE) {
+        // Texto suelto dentro del contenedor (p. ej. art. 68 del CRA): se conserva.
+        const suelto = limpiarLinea(espacios(hijo.text));
+        if (suelto !== '' && !esMarca(suelto)) piezas.push({ tipo: 'bloque', markdown: suelto });
+        continue;
+      }
       if (!esElemento(hijo)) continue;
       const t = etiqueta(hijo);
       if (t === 'p' && alguna(hijo, CLASES_TITULO_ARTICULO)) {

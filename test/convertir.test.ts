@@ -96,6 +96,11 @@ test('formato del kit: título, apartados con barra, definiciones y tabla de dat
   assert.match(cra, /^\| --- \| --- \|/m);
 });
 
+test('texto suelto dentro del contenedor del artículo no se pierde (CRA art. 68)', () => {
+  const cra = convertir('02024R2847-20241120', '32024R2847').r.markdown;
+  assert.match(articulo(cra, 68), /^En el cuadro de la parte C1, se añade la entrada siguiente:$/m);
+});
+
 test('notas al pie: marca en el texto y nota tras la unidad', () => {
   const { r } = convertir('02016R0679-20160504', '32016R0679');
   assert.match(articulo(r.markdown, 4), /<sup>1<\/sup>/);
