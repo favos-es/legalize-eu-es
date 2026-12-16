@@ -141,3 +141,11 @@ test('fechas de entrada en vigor y aplicación que dice el texto', () => {
   const ia = fechasDelTexto(leerDocumento(fixture('02024R1689-20240712')));
   assert.ok(ia.includes('2025-02-02') && ia.includes('2026-08-02') && ia.includes('2027-08-02'), ia.join());
 });
+
+test('fechas escalonadas del art. 113 del Reglamento de IA, incluidos incisos anidados', () => {
+  const doc = leerDocumento(fixture('02024R1689-20260727'));
+  assert.deepEqual(fechasDelTexto(doc), ['2025-02-02', '2025-08-02', '2026-07-27', '2026-08-02', '2026-12-02', '2027-12-02', '2028-08-02']);
+  const md = renderizar(doc, [], { ...meta('32024R1689', '02024R1689-20260727'), entradaEnVigor: '2024-08-01', fechasAplicacion: fechasDelTexto(doc) }).markdown;
+  assert.match(md, /^application_dates: \[.*"2027-12-02", "2028-08-02"\]$/m);
+  assert.match(md, /^application_note: "Aplicación escalonada: ver art\. 113"$/m);
+});

@@ -114,9 +114,14 @@ async function redaccionesDe(norma: NormaConfig, faltan: Version[], d: DatosCell
     const doc = leerDocumento(f.html);
     const ref = doc.referenciaDO?.replace(/^\(|\)$/g, '') ?? null;
     const publicacion = fechaDeReferencia(ref) ?? cab.fecha;
-    // Las fechas de Cellar y las del texto; una anterior a la publicación es un error de los datos de origen y se descarta.
-    const fechas = [...new Set([...(d?.fechasVigor ?? []), ...fechasDelTexto(doc)])].filter((x) => publicacion === null || x >= publicacion).sort();
-    const [vigor, ...aplicacion] = fechas;
+    // Una fecha anterior a la publicación es un error de los datos de origen y se descarta.
+    const validas = (l: string[]): string[] => [...new Set(l)].filter((x) => publicacion === null || x >= publicacion).sort();
+    const deCellar = validas(d?.fechasVigor ?? []);
+    const deTexto = validas(fechasDelTexto(doc));
+    // Entrada en vigor: la primera de Cellar (el texto suele dar solo un plazo). Aplicación: las que dice el texto del
+    // último artículo, que es lo que rige en esa redacción; las de Cellar solo si el texto no da ninguna.
+    const vigor = deCellar[0] ?? deTexto[0];
+    const aplicacion = (deTexto.length > 0 ? deTexto : deCellar).filter((x) => x !== vigor);
     const meta: Metadatos = {
       celex: norma.celex,
       celexConsolidado: f.id,

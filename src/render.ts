@@ -44,7 +44,14 @@ export function titulo(lineas: string[]): string {
 const yamlTexto = (s: string): string => JSON.stringify(s);
 const yamlLista = (l: string[]): string => `[${l.map(yamlTexto).join(', ')}]`;
 
-export function frontmatter(m: Metadatos, t: string, cuentas: { articulos: number; anexos: number; considerandos: number }): string {
+/** Aviso de que la norma no se aplica entera desde la entrada en vigor, con el artículo que fija las fechas. */
+function notaAplicacion(m: Metadatos, ultimoArticulo: string | null): string | null {
+  if (m.fechasAplicacion.length === 0) return null;
+  const donde = ultimoArticulo === null ? '' : `: ver ${ultimoArticulo.replace(/^Artículo/, 'art.')}`;
+  return yamlTexto(m.fechasAplicacion.length > 1 ? `Aplicación escalonada${donde}` : `Se aplica desde una fecha posterior a la entrada en vigor${donde}`);
+}
+
+export function frontmatter(m: Metadatos, t: string, cuentas: { articulos: number; anexos: number; considerandos: number }, ultimoArticulo: string | null = null): string {
   const urlEurlex = `https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:${m.celex}`;
   const lineas: [string, string | null][] = [
     ['title', yamlTexto(t)],
@@ -62,6 +69,7 @@ export function frontmatter(m: Metadatos, t: string, cuentas: { articulos: numbe
     ['signature_date', m.firma === null ? null : yamlTexto(m.firma)],
     ['entry_into_force', m.entradaEnVigor === null ? null : yamlTexto(m.entradaEnVigor)],
     ['application_dates', m.fechasAplicacion.length === 0 ? null : yamlLista(m.fechasAplicacion)],
+    ['application_note', notaAplicacion(m, ultimoArticulo)],
     ['aliases', m.alias.length === 0 ? null : yamlLista(m.alias)],
     ['official_journal', m.diarioOficial === null ? null : yamlTexto(m.diarioOficial)],
     ['url_eli', m.eli === null ? null : yamlTexto(m.eli)],
@@ -79,6 +87,7 @@ function encabezadoUnidad(etiqueta: string, rotulo: string): string {
 }
 
 export function renderizar(doc: Documento, considerandos: Considerando[], m: Metadatos): Resultado {
+  const ultimoArt = [...doc.piezas].reverse().find((p) => p.tipo === 'articulo');
   const t = titulo(doc.lineasTitulo);
   const salida: string[] = [`# ${t}`];
   if (considerandos.length > 0) {
@@ -126,7 +135,7 @@ export function renderizar(doc: Documento, considerandos: Considerando[], m: Met
   cerrar();
   const cuerpo = salida.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
   const cuentas = { articulos, anexos, considerandos: considerandos.length };
-  return { markdown: `${frontmatter(m, t, cuentas)}\n${cuerpo}\n`, titulo: t, ...cuentas };
+  return { markdown: `${frontmatter(m, t, cuentas, (ultimoArt?.tipo === 'articulo' ? ultimoArt.etiqueta : null))}\n${cuerpo}\n`, titulo: t, ...cuentas };
 }
 
 /** Problemas que delatan una conversión rota (`errores`) y rarezas que conviene ver (`avisos`). */
@@ -163,7 +172,7 @@ export function comprobar(r: Resultado, opciones: { exigirConsiderandos?: boolea
 }
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const RE_FECHA_TEXTO = new RegExp(`(?:a partir del?|desde el|a más tardar el|con efectos desde el|el)\\s+(\\d{1,2})\\s+de\\s+(${MESES.join('|')})\\s+de\\s+(\\d{4})`, 'gi');
+const RE_FECHA_TEXTO = new RegExp(`(\\d{1,2})\\s+de\\s+(${MESES.join('|')})\\s+de\\s+(\\d{4})`, 'gi');
 
 /**
  * Fechas de entrada en vigor y de aplicación que dice el texto en su último artículo («será aplicable a partir del 17 de febrero
@@ -178,13 +187,12 @@ export function fechasDelTexto(doc: Documento): string[] {
   const finales: string[] = [];
   for (const p of doc.piezas.slice(Math.max(0, ultimo))) {
     if (p.tipo === 'anexo') break;
-    if (p.tipo === 'bloque') finales.push(p.markdown);
+    if (p.tipo === 'bloque' && !/^Hecho en /.test(p.markdown)) finales.push(p.markdown);
   }
-  for (const frase of finales.join('\n').split(/(?<=[.;])\s+/)) {
-    if (!/aplic|entrar[áa] en vigor|surtir/i.test(frase)) continue;
-    for (const m of frase.matchAll(RE_FECHA_TEXTO)) {
-      fechas.add(`${m[3]}-${String(MESES.indexOf((m[2] as string).toLowerCase()) + 1).padStart(2, '0')}-${(m[1] as string).padStart(2, '0')}`);
-    }
+  // Todo el último artículo: las fechas de aplicación también van en incisos y listas anidadas
+  // («a partir del: i) 2 de diciembre de 2027…») que no repiten la palabra «aplicable».
+  for (const m of finales.join('\n').matchAll(RE_FECHA_TEXTO)) {
+    fechas.add(`${m[3]}-${String(MESES.indexOf((m[2] as string).toLowerCase()) + 1).padStart(2, '0')}-${(m[1] as string).padStart(2, '0')}`);
   }
   return [...fechas].sort();
 }
